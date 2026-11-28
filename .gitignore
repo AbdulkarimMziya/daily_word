@@ -1,0 +1,17 @@
+.env
+.venv/
+venv/
+__pycache__/
+db.sqlite3
+
+# macOS
+.DS_Store
+
+# Python
+*.pyc
+.pytest_cache/
+
+# Xcode
+xcuserdata/
+DerivedData/
+Secrets.xcconfig
