@@ -16,8 +16,5 @@ xcuserdata/
 DerivedData/
 Secrets.xcconfig
 
-#
-LEARNING
-
-# Personal learning log (scores, weak spots)
+# Personal learning log
 LEARNING.md
