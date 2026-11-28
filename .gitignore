@@ -15,3 +15,6 @@ db.sqlite3
 xcuserdata/
 DerivedData/
 Secrets.xcconfig
+
+# Personal learning log
+LEARNING.md
