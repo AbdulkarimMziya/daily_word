@@ -1,3 +1,2 @@
-
 class FetchError(Exception):
-    """Base class for every error from retriving data"""
+    """An outside puzzle source failed or sent something unusable. The message is safe to log."""
