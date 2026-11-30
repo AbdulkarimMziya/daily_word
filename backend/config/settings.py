@@ -27,6 +27,10 @@ DEBUG = env("DEBUG")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 
+# The app sends this in X-API-Key. No default: a missing key stops startup, like SECRET_KEY.
+# It ships inside the app, so it keeps casual traffic off the server; it is not a real secret.
+API_KEY = env("API_KEY")
+
 
 # Application definition
 
@@ -123,4 +127,18 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+# Default-closed: every view needs the API key unless it opts out (only health does),
+# and every view, health included, is rate-limited per IP.
+REST_FRAMEWORK = {
+    # No user accounts, so a missing or wrong key is a plain 403 rather than a 401 login prompt.
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "puzzles.permissions.HasAPIKey",
+    ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/min"},
 }
