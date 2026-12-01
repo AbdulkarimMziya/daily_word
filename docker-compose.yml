@@ -1,0 +1,36 @@
+# Local development only: Django in one container, Postgres in another.
+# Render builds the same backend/Dockerfile but uses Neon instead of the db service.
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: dailyword
+      POSTGRES_USER: dailyword
+      POSTGRES_PASSWORD: dailyword
+    volumes:
+      # Data lives in a named volume, so it survives `docker compose down` (but not `down -v`).
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # web waits for this, so migrate never runs before Postgres accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U dailyword -d dailyword"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: ./backend
+    # SECRET_KEY, DEBUG, ALLOWED_HOSTS and API_KEY come from your local .env, which stays out of the image.
+    env_file: ./backend/.env
+    environment:
+      # Host is the service name: inside this container, localhost would mean web itself.
+      # Set here so it wins over anything in .env.
+      DATABASE_URL: postgres://dailyword:dailyword@db:5432/dailyword
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
