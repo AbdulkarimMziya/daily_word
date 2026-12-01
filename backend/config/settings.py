@@ -27,6 +27,13 @@ DEBUG = env("DEBUG")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
 
+# Admin logins over https check the form came from a trusted origin, e.g. https://daily-word.onrender.com.
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+
+# Render's proxy handles https and passes the request on over plain http; this header tells
+# Django the original request was secure. Harmless locally, where the header is never sent.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 # The app sends this in X-API-Key. No default: a missing key stops startup, like SECRET_KEY.
 # It ships inside the app, so it keeps casual traffic off the server; it is not a real secret.
 API_KEY = env("API_KEY")
@@ -47,6 +54,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Serves the admin's CSS and JS once DEBUG is off and Django stops doing it.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -78,9 +87,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
-}
+if DEBUG:
+    # Local development: SQLite unless DATABASE_URL is set (Docker Compose points it at Postgres).
+    DATABASES = {
+        "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}"),
+    }
+else:
+    # Required in production: SQLite on Render's disk would be wiped on every restart.
+    DATABASES = {"default": env.db("DATABASE_URL")}
 
 
 # Password validation
@@ -118,6 +132,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# collectstatic gathers every static file here at build time; WhiteNoise serves them from it.
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 # Email
@@ -141,4 +157,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.AnonRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {"anon": "60/min"},
+    # Render puts one proxy in front of the app; without this every visitor could share the
+    # proxy's IP, or fake X-Forwarded-For to dodge the throttle. Check the client IP once live.
+    "NUM_PROXIES": 1,
 }
