@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 
 from puzzles.models import DailyPuzzle
 from puzzles.services.nyt import FetchError
+from puzzles.tests.conftest import TEST_API_KEY
 
 pytestmark = pytest.mark.django_db
 
@@ -17,7 +18,10 @@ NYT_DATA = {"solution": "crest", "puzzle_number": 1618, "source": "nyt"}
 
 
 def get(params):
-    return APIClient().get(URL, params)
+    # The endpoint is locked by default, so every request here sends the test key.
+    client = APIClient()
+    client.credentials(HTTP_X_API_KEY=TEST_API_KEY)
+    return client.get(URL, params)
 
 
 def utc_today():

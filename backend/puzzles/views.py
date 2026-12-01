@@ -30,6 +30,8 @@ class PuzzleView(APIView):
 
     400 for a missing, malformed or out-of-range date, 200 from the database or
     after fetching and saving it, 502 when NYT fails (nothing is saved).
+
+    PuzzleView has no permission_classes line, so it uses the default: HasAPIKey.
     """
 
     def get(self, request):
