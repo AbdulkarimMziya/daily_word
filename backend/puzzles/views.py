@@ -11,6 +11,7 @@ from .errors import FetchError
 from .models import DailyPuzzle
 from .serializers import PuzzleSerializer
 from .services.nyt import fetch
+from .services.words import load_words
 
 # Wordle No. 0 was published on this date; NYT has nothing earlier.
 FIRST_PUZZLE_DATE = date(2021, 6, 19)
@@ -69,3 +70,17 @@ class PuzzleView(APIView):
             puzzle, _ = DailyPuzzle.objects.get_or_create(date=day, defaults=data)
 
         return Response(PuzzleSerializer(puzzle).data)
+
+
+class WordsView(APIView):
+    """GET /api/words/: every word a player may guess.
+
+    The app downloads this once and keeps it, so guesses are checked on the phone
+    instantly and offline. Locked by the default HasAPIKey permission, like every
+    endpoint except health.
+    """
+
+    def get(self, request):
+        words = load_words()
+        # count lets the app check the whole list arrived before trusting it.
+        return Response({"count": len(words), "words": words})
