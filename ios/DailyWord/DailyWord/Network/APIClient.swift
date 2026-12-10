@@ -34,7 +34,13 @@ nonisolated struct APIClient {
 
     /// The puzzle for the day `date` falls on in this client's time zone.
     func puzzle(for date: Date) async throws(APIError) -> Puzzle {
-        let data = try await get("/api/puzzles/", query: [URLQueryItem(name: "date", value: dayString(for: date))])
+        try await puzzle(on: dayString(for: date))
+    }
+
+    /// The puzzle for a "YYYY-MM-DD" day. The repository uses this so that it alone
+    /// decides which day it is, and the phone and server can't disagree.
+    func puzzle(on day: String) async throws(APIError) -> Puzzle {
+        let data = try await get("/api/puzzles/", query: [URLQueryItem(name: "date", value: day)])
         do {
             return try Self.makeDecoder().decode(Puzzle.self, from: data)
         } catch {
@@ -59,7 +65,13 @@ nonisolated struct APIClient {
 
     /// "YYYY-MM-DD" for the day `date` falls on in this client's time zone.
     func dayString(for date: Date) -> String {
-        date.formatted(Date.ISO8601FormatStyle(timeZone: timeZone).year().month().day())
+        DayKey.string(for: date, in: timeZone)
+    }
+
+    /// Asks whether the server is up. A sleeping Render service wakes on any request,
+    /// so this is the cheapest way to warm it before a real one.
+    func health() async throws(APIError) {
+        _ = try await get("/api/health/")
     }
 
     /// Sends one GET with the key attached and turns the status code into data or an APIError.
@@ -77,7 +89,7 @@ nonisolated struct APIClient {
 
         var request = URLRequest(url: url)
         request.setValue(apiKey, forHTTPHeaderField: "X-API-Key")
-        // DRF answers with an HTML page when a client hints it wants one; say JSON outright.
+        
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         let reply: (Data, URLResponse)
