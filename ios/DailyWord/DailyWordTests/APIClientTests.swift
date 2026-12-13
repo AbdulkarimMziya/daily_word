@@ -118,4 +118,18 @@ struct APIClientTests {
             try await client(fake).words()
         }
     }
+
+    // MARK: Health
+
+    @Test func healthCallsHealthPath() async throws {
+        let fake = FakeTransport(body: #"{"status":"ok"}"#)
+        try await client(fake).health()
+        #expect(fake.lastRequest?.url?.absoluteString == "https://example.test/api/health/")
+    }
+
+    @Test func puzzleOnDayUsesTheDayAsGiven() async throws {
+        let fake = FakeTransport(body: Self.puzzleJSON)
+        _ = try await client(fake).puzzle(on: "2026-12-01")
+        #expect(fake.lastRequest?.url?.absoluteString == "https://example.test/api/puzzles/?date=2026-12-01")
+    }
 }
