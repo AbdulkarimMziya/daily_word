@@ -13,10 +13,13 @@ final class GameRecord {
     var isFinished: Bool
     var isWon: Bool
 
-    init(date: String, guesses: [String] = [], isFinished: Bool = false, isWon: Bool = false) {
+    var countsTowardStreak: Bool = true
+
+    init(date: String, guesses: [String] = [], isFinished: Bool = false, isWon: Bool = false, countsTowardStreak: Bool = true) {
         self.date = date
         self.guesses = guesses
         self.isFinished = isFinished
         self.isWon = isWon
+        self.countsTowardStreak = countsTowardStreak
     }
 }

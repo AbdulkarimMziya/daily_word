@@ -18,7 +18,7 @@ final class StatsViewModel {
     func refresh(now: Date = .now) {
         // If the store can't be read, show empty stats rather than an error: nothing is lost.
         let games = (try? store.finishedGames()) ?? []
-        let finished = games.map { FinishedGame(date: $0.date, isWon: $0.isWon, guessCount: $0.guesses.count) }
+        let finished = games.map { FinishedGame(date: $0.date, isWon: $0.isWon, guessCount: $0.guesses.count, countsTowardStreak: $0.countsTowardStreak) }
         stats = Stats(games: finished, today: DayKey.string(for: now, in: timeZone))
     }
 }

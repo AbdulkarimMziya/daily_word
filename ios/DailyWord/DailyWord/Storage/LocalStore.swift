@@ -70,6 +70,11 @@ final class LocalStore {
         return try context.fetch(descriptor)
     }
 
+    /// Every saved game, finished or not. The archive uses it to mark each day.
+    func allGames() throws -> [GameRecord] {
+        try context.fetch(FetchDescriptor<GameRecord>(sortBy: [SortDescriptor(\.date)]))
+    }
+
     // MARK: Words
 
     /// The saved word list, or nil before the first download.
