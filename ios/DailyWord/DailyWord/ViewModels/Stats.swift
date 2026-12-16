@@ -3,6 +3,7 @@ nonisolated struct FinishedGame: Equatable {
     let date: String      // "YYYY-MM-DD"
     let isWon: Bool
     let guessCount: Int
+    var countsTowardStreak = true
 }
 
 /// The numbers on the stats sheet. Plain values worked out from finished games,
@@ -29,15 +30,22 @@ nonisolated struct Stats: Equatable {
 
         for game in games {
             played += 1
+            if game.isWon {
+                wins += 1
+                if (1...6).contains(game.guessCount) {
+                    distribution[game.guessCount - 1] += 1
+                }
+            }
+
+            // Archive games count as played, but a streak is about playing each day as it
+            // comes, so they neither build nor break one.
+            guard game.countsTowardStreak else { continue }
+
             guard game.isWon else {
                 // A loss ends the run.
                 streak = 0
                 lastWinDay = nil
                 continue
-            }
-            wins += 1
-            if (1...6).contains(game.guessCount) {
-                distribution[game.guessCount - 1] += 1
             }
             guard let day = DayKey.number(for: game.date) else { continue }
             // A streak only grows on the very next day; skipping a day starts over.

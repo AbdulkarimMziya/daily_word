@@ -21,4 +21,19 @@ nonisolated enum DayKey {
         }
         return Int(date.timeIntervalSince1970 / 86_400)
     }
+
+    /// The "YYYY-MM-DD" key for a day number from number(for:).
+    static func key(forNumber number: Int) -> String {
+        string(for: Date(timeIntervalSince1970: Double(number) * 86_400), in: TimeZone(identifier: "UTC")!)
+    }
+
+    /// Noon on that day in `timeZone`. Noon, not midnight, so a daylight-saving shift
+    /// can never push it into the day before or after.
+    static func date(for key: String, in timeZone: TimeZone) -> Date? {
+        let parts = key.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
+    }
 }

@@ -28,18 +28,23 @@ final class GameViewModel {
 
     private let repository: PuzzleRepository
     private let store: LocalStore
+    private let timeZone: TimeZone
+    /// Today's key when the game was loaded, to tell today's puzzle from an archive day.
+    @ObservationIgnored private var todayKey = ""
     // Not shown on screen, so changes to them shouldn't redraw anything.
     @ObservationIgnored private var engine: WordleEngine?
     @ObservationIgnored private var record: GameRecord?
 
-    init(repository: PuzzleRepository, store: LocalStore) {
+    init(repository: PuzzleRepository, store: LocalStore, timeZone: TimeZone = .current) {
         self.repository = repository
         self.store = store
+        self.timeZone = timeZone
     }
 
     /// Loads the puzzle for the day `date` falls on and restores any game already
     /// started that day. Today by default; the archive (I6) passes older dates.
-    func load(for date: Date = .now) async {
+    func load(for date: Date = .now, now: Date = .now) async {
+        todayKey = DayKey.string(for: now, in: timeZone)
         status = .loading
         rows = []
         currentGuess = ""
@@ -145,7 +150,7 @@ final class GameViewModel {
     /// is still right, and the next guess tries to save again.
     private func save() {
         guard let puzzle else { return }
-        let game = record ?? GameRecord(date: puzzle.date)
+        let game = record ?? GameRecord(date: puzzle.date, countsTowardStreak: puzzle.date == todayKey)
         game.guesses = rows.map(\.word)
         game.isFinished = isFinished
         game.isWon = status == .won

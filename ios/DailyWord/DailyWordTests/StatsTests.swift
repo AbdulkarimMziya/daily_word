@@ -59,9 +59,28 @@ struct StatsTests {
         #expect(stats.currentStreak == 2)
     }
 
+    // MARK: Archive games
+
+    @Test func archiveGamesCountAsPlayedButNotForStreaks() {
+        let archived = FinishedGame(date: "2026-12-11", isWon: true, guessCount: 3, countsTowardStreak: false)
+        let stats = Stats(games: [won("2026-12-10"), archived, won("2026-12-12")], today: "2026-12-12")
+        #expect(stats.played == 3)
+        #expect(stats.wins == 3)
+        // The archive win doesn't fill the gap on the 11th.
+        #expect(stats.currentStreak == 1)
+    }
+
+    @Test func archiveLossDoesntBreakAStreak() {
+        let archived = FinishedGame(date: "2026-11-01", isWon: false, guessCount: 6, countsTowardStreak: false)
+        let stats = Stats(games: [archived, won("2026-12-10"), won("2026-12-11")], today: "2026-12-11")
+        #expect(stats.currentStreak == 2)
+        #expect(stats.winPercent == 67)
+    }
+
     @Test func dayNumbersAreOneApart() {
         #expect(DayKey.number(for: "2026-12-31")! + 1 == DayKey.number(for: "2027-01-01"))
         #expect(DayKey.number(for: "not a day") == nil)
+        #expect(DayKey.key(forNumber: DayKey.number(for: "2024-02-29")!) == "2024-02-29")
     }
 }
 
