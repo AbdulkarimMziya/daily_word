@@ -53,7 +53,7 @@ struct GameViewContent: View {
     private var header: some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("DAILY WORD")
+                Text("LEXIO")
                     .font(.system(size: 24, weight: .heavy))
                     .tracking(3)
                     .foregroundStyle(Color.textPrimary)
