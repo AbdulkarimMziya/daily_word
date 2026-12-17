@@ -79,15 +79,12 @@ struct HomeViewContent: View {
         .padding(.top, 12)
     }
 
-    /// DAILY / WORD spelled in game tiles. Smaller once the summary card needs the room.
+    /// LEXIO spelled in game tiles. Smaller once the summary card needs the room.
     private var logo: some View {
         let size: CGFloat = screen.isFinished ? 40 : 52
-        return VStack(spacing: 8) {
-            tileRow("DAILY", [.green, .grey, .yellow, .grey, .green], size: size)
-            tileRow("WORD", [.yellow, .green, .grey, .green], size: size)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Daily Word")
+        return tileRow("LEXIO", [.green, .yellow, .grey, .green, .yellow], size: size)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Lexio")
     }
 
     private func tileRow(_ word: String, _ tiles: [Tile], size: CGFloat) -> some View {
