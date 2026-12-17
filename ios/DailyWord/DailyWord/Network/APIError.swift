@@ -8,3 +8,16 @@ nonisolated enum APIError: Error, Equatable {
     case badData          // a 200 whose body can't be trusted
     case unexpected(Int)  // any other status, kept so it can be shown or logged
 }
+
+extension APIError {
+    /// What to tell the player, in plain words, when loading fails.
+    var userMessage: String {
+        switch self {
+        case .offline: "You're offline. Connect to the internet and try again."
+        case .tooManyRequests: "Too many requests. Wait a minute and try again."
+        case .upstream: "The server is having trouble. Try again in a moment."
+        case .badDate: "This day doesn't have a puzzle."
+        case .forbidden, .badData, .unexpected: "Something went wrong on our side. Try again later."
+        }
+    }
+}
