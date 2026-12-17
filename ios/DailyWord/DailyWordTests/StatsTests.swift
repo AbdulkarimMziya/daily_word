@@ -103,3 +103,26 @@ struct StatsViewModelTests {
         #expect(model.stats.currentStreak == 1)
     }
 }
+
+// MARK: This week
+
+extension StatsViewModelTests {
+    @Test func weekRunsMondayToSundayWithEachDayMarked() throws {
+        let store = LocalStore(container: try LocalStore.makeContainer(inMemory: true))
+        try store.save(GameRecord(date: "2026-12-14", guesses: ["crane"], isFinished: true, isWon: true))
+        // An archive win on the 15th doesn't fill in a missed daily game.
+        try store.save(GameRecord(date: "2026-12-15", guesses: ["crane"], isFinished: true, isWon: true, countsTowardStreak: false))
+
+        let vancouver = TimeZone(identifier: "America/Vancouver")!
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = vancouver
+        let wednesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 12))!
+
+        let model = StatsViewModel(store: store, timeZone: vancouver)
+        model.refresh(now: wednesday)
+
+        #expect(model.week.map(\.date) == ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"])
+        #expect(model.week.map(\.letter) == ["M", "T", "W", "T", "F", "S", "S"])
+        #expect(model.week.map(\.state) == [.won, .missed, .today, .future, .future, .future, .future])
+    }
+}
