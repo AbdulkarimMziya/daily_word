@@ -3,6 +3,7 @@ import SwiftUI
 
 @main struct MyApp: App {
     let container: ModelContainer
+    let store: LocalStore
     let repository: PuzzleRepository
 
     init() {
@@ -14,12 +15,16 @@ import SwiftUI
             fatalError("Couldn't open the on-device database: \(error)")
         }
         self.container = container
-        repository = PuzzleRepository(api: APIClient.live(), store: LocalStore(container: container))
+        // One store for the whole app, shared by the repository and the screens.
+        let store = LocalStore(container: container)
+        self.store = store
+        repository = PuzzleRepository(api: APIClient.live(), store: store)
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView(repository: repository, store: store)
+                .preferredColorScheme(.dark)
                 .task {
                     // Wake first: on a cold start the server takes up to a minute, and the
                     // prefetch would otherwise sit through that alone.
