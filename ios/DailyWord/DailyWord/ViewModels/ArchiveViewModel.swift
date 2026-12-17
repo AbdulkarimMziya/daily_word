@@ -36,13 +36,37 @@ final class ArchiveViewModel {
         // which is how NYT numbers them, so no download is needed to show it.
         days = (first...last).reversed().map { number in
             let key = DayKey.key(forNumber: number)
-            return ArchiveDay(date: key, puzzleNumber: number - first, status: status(of: gameByDay[key]))
+            let game = gameByDay[key]
+            return ArchiveDay(date: key, puzzleNumber: number - first, status: status(of: game), guessCount: game?.guesses.count ?? 0)
         }
     }
 
     /// The moment to pass to GameViewModel.load(for:) to open this day.
     func date(for day: ArchiveDay) -> Date? {
         DayKey.date(for: day.date, in: timeZone)
+    }
+
+    /// The days that pass `filter`, grouped by month, newest month first.
+    func sections(_ filter: ArchiveFilter) -> [ArchiveSection] {
+        var sections: [ArchiveSection] = []
+        for day in days where filter.includes(day.status) {
+            let month = String(day.date.prefix(7))   // "2026-12"
+            if sections.last?.id == month {
+                sections[sections.count - 1].days.append(day)
+            } else {
+                sections.append(ArchiveSection(id: month, title: Self.monthTitle(month), days: [day]))
+            }
+        }
+        return sections
+    }
+
+    /// "2026-12" → "DECEMBER 2026". English on purpose: the rest of the app is too.
+    private static func monthTitle(_ month: String) -> String {
+        let parts = month.split(separator: "-")
+        guard parts.count == 2, let number = Int(parts[1]), (1...12).contains(number) else { return month }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        return "\(calendar.monthSymbols[number - 1].uppercased()) \(parts[0])"
     }
 
     private func status(of game: GameRecord?) -> ArchiveDay.Status {

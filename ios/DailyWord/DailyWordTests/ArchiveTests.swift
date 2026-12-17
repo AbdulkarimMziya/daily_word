@@ -85,3 +85,31 @@ struct ArchiveTests {
         #expect(try store.game(on: "2026-12-16")?.countsTowardStreak == true)
     }
 }
+
+// MARK: Sections and filters
+
+extension ArchiveTests {
+    @Test func sectionsGroupByMonthNewestFirst() {
+        archive.refresh(now: vancouverDate(16, hour: 12))
+        let sections = archive.sections(.all)
+        #expect(sections.first?.title == "DECEMBER 2026")
+        #expect(sections.first?.days.count == 16)
+        #expect(sections.dropFirst().first?.title == "NOVEMBER 2026")
+        #expect(sections.last?.title == "JUNE 2021")
+    }
+
+    @Test func filtersPickTheRightDays() throws {
+        try store.save(GameRecord(date: "2026-12-13", guesses: ["crane"], isFinished: true, isWon: false))
+        try store.save(GameRecord(date: "2026-12-14", guesses: ["sauce"], isFinished: true, isWon: true))
+        try store.save(GameRecord(date: "2026-12-15", guesses: ["crane"]))
+        archive.refresh(now: vancouverDate(16, hour: 12))
+
+        let solved = archive.sections(.solved).flatMap(\.days).map(\.date)
+        #expect(solved == ["2026-12-14"])
+
+        let unplayed = archive.sections(.unplayed).flatMap(\.days).map(\.date)
+        #expect(unplayed.contains("2026-12-15"))   // started but not finished
+        #expect(!unplayed.contains("2026-12-14"))
+        #expect(!unplayed.contains("2026-12-13"))
+    }
+}
