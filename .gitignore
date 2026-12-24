@@ -21,3 +21,6 @@ LEARNING.md
 
 # Built by collectstatic
 staticfiles/
+
+# Claude Code local settings (per machine)
+.claude/settings.local.json
