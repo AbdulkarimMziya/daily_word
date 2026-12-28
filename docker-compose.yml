@@ -20,7 +20,7 @@ services:
 
   web:
     build: ./backend
-    # SECRET_KEY, DEBUG, ALLOWED_HOSTS and API_KEY come from your local .env, which stays out of the image.
+    # SECRET_KEY, DEBUG and ALLOWED_HOSTS come from your local .env, which stays out of the image.
     env_file: ./backend/.env
     environment:
       # Host is the service name: inside this container, localhost would mean web itself.

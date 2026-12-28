@@ -3,7 +3,6 @@ from datetime import date, timedelta
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework import status
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -18,9 +17,7 @@ FIRST_PUZZLE_DATE = date(2021, 6, 19)
 
 
 class HealthView(APIView):
-    # Public on purpose: the uptime ping and the app's wake-up call must reach
-    # this without a key, even after the default permission requires one.
-    permission_classes = [AllowAny]
+    # The uptime ping and the app's wake-up call both use this.
 
     def get(self, request):
         return Response({"status": "ok"})
@@ -31,8 +28,6 @@ class PuzzleView(APIView):
 
     400 for a missing, malformed or out-of-range date, 200 from the database or
     after fetching and saving it, 502 when NYT fails (nothing is saved).
-
-    PuzzleView has no permission_classes line, so it uses the default: HasAPIKey.
     """
 
     def get(self, request):
@@ -76,8 +71,7 @@ class WordsView(APIView):
     """GET /api/words/: every word a player may guess.
 
     The app downloads this once and keeps it, so guesses are checked on the phone
-    instantly and offline. Locked by the default HasAPIKey permission, like every
-    endpoint except health.
+    instantly and offline.
     """
 
     def get(self, request):

@@ -34,10 +34,6 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 # Django the original request was secure. Harmless locally, where the header is never sent.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-# The app sends this in X-API-Key. No default: a missing key stops startup, like SECRET_KEY.
-# It ships inside the app, so it keeps casual traffic off the server; it is not a real secret.
-API_KEY = env("API_KEY")
-
 
 # Application definition
 
@@ -145,19 +141,21 @@ MAILERS = {
     },
 }
 
-# Default-closed: every view needs the API key unless it opts out (only health does),
-# and every view, health included, is rate-limited per IP.
+# Every endpoint is a read-only GET of data all players share, so none needs a key;
+# the per-IP rate limit is what keeps the server from being hammered.
 REST_FRAMEWORK = {
-    # No user accounts, so a missing or wrong key is a plain 403 rather than a 401 login prompt.
+    # No user accounts, so there is nothing to authenticate.
     "DEFAULT_AUTHENTICATION_CLASSES": [],
+    # Stated rather than left to DRF's default, so opening the API reads as a decision.
     "DEFAULT_PERMISSION_CLASSES": [
-        "puzzles.permissions.HasAPIKey",
+        "rest_framework.permissions.AllowAny",
     ],
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
     ],
     "DEFAULT_THROTTLE_RATES": {"anon": "60/min"},
     # Render puts one proxy in front of the app; without this every visitor could share the
-    # proxy's IP, or fake X-Forwarded-For to dodge the throttle. Check the client IP once live.
+    # proxy's IP, or fake X-Forwarded-For to dodge the throttle. The throttle is the API's only
+    # guard now, so check the client IP it sees once live.
     "NUM_PROXIES": 1,
 }
