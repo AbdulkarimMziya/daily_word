@@ -1,8 +1,8 @@
 {
   "default-configuration": "Release",
   "configurations": [
-    { "name": "Debug", "file": { "anchor": "DailyWord", "relative-path": "Secrets.xcconfig" } },
-    { "name": "Release", "file": { "anchor": "DailyWord", "relative-path": "Secrets.xcconfig" } },
+    { "name": "Debug", "file": { "anchor": "DailyWord", "relative-path": "AppConfig.xcconfig" } },
+    { "name": "Release", "file": { "anchor": "DailyWord", "relative-path": "AppConfig.xcconfig" } },
   ],
   "localizations": {
     "development": "en",
@@ -21,8 +21,8 @@
         {
           "target": "DailyWord",
           "exclusions": [
+            "AppConfig.xcconfig",
             "Info.plist",
-            "Secrets.xcconfig",
           ],
         },
       ],

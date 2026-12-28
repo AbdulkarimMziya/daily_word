@@ -32,7 +32,7 @@ struct APIClientTests {
     let vancouver = TimeZone(identifier: "America/Vancouver")!
 
     func client(_ fake: FakeTransport) -> APIClient {
-        APIClient(host: "example.test", apiKey: "test-key", transport: fake, timeZone: vancouver)
+        APIClient(host: "example.test", transport: fake, timeZone: vancouver)
     }
 
     func vancouverDate(_ day: Int, month: Int = 12, hour: Int) -> Date {
@@ -58,12 +58,12 @@ struct APIClientTests {
         #expect(puzzle.updatedAt.timeIntervalSince1970 == 1_796_145_163)
     }
 
-    @Test func sendsDateKeyAndAcceptHeader() async throws {
+    @Test func sendsDateAndAcceptHeaderButNoKey() async throws {
         let fake = FakeTransport(body: Self.puzzleJSON)
         _ = try await client(fake).puzzle(for: vancouverDate(1, hour: 12))
         let request = try #require(fake.lastRequest)
         #expect(request.url?.absoluteString == "https://example.test/api/puzzles/?date=2026-12-01")
-        #expect(request.value(forHTTPHeaderField: "X-API-Key") == "test-key")
+        #expect(request.value(forHTTPHeaderField: "X-API-Key") == nil)   // the API is public; no key is sent
         #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
     }
 
@@ -109,7 +109,7 @@ struct APIClientTests {
         let words = try await client(fake).words()
         #expect(words == ["aahed", "crane", "sauce"])
         #expect(fake.lastRequest?.url?.absoluteString == "https://example.test/api/words/")
-        #expect(fake.lastRequest?.value(forHTTPHeaderField: "X-API-Key") == "test-key")
+        #expect(fake.lastRequest?.value(forHTTPHeaderField: "X-API-Key") == nil)
     }
 
     @Test func countMismatchIsBadData() async {

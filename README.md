@@ -65,7 +65,7 @@ flowchart LR
         R --> C[APIClient]
         VM --> E[WordleEngine]
     end
-    C -- "X-API-Key" --> API[Django REST API on Render]
+    C -- "HTTPS" --> API[Django REST API on Render]
     API --> DB[(Postgres on Neon)]
     API -- "first request for a day only" --> NYT[Puzzle source]
 ```
@@ -121,10 +121,7 @@ docker compose up --build
 docker compose exec web python manage.py createsuperuser
 ```
 
-**iOS:**
-1. Copy `ios/DailyWord/Config/Secrets.example.xcconfig` to `ios/DailyWord/DailyWord/Secrets.xcconfig`.
-2. Set `API_HOST` (the host name only, no `https://`) and `API_KEY`.
-3. Open `ios/DailyWord/DailyWord.xcodeproj` and run.
+**iOS:** open `ios/DailyWord/DailyWord.xcodeproj` and run. There's nothing to set up: the app talks to the public Lexio API. To use your own backend instead, change `API_HOST` in `ios/DailyWord/DailyWord/AppConfig.xcconfig` (the host name only, no `https://`).
 
 **Tests:** run `pytest` in `backend/`, and press ⌘U in Xcode. The iOS tests use a fake network and an in-memory store, so they never touch the internet.
 

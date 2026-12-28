@@ -1,0 +1,7 @@
+// Build settings shared by Debug and Release. Committed on purpose: nothing here is
+// secret, because the API is public and read-only.
+// To point the app at your own backend, change API_HOST.
+// xcconfig treats // as the start of a comment, so store the host only;
+// the app adds https:// in code.
+
+API_HOST = daily-word-cy0r.onrender.com
