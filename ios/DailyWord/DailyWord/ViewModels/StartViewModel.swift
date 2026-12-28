@@ -33,16 +33,26 @@ final class StartViewModel {
     private let store: LocalStore
     private let timeZone: TimeZone
 
-    init(repository: PuzzleRepository, store: LocalStore, timeZone: TimeZone = .current) {
+    init(repository: PuzzleRepository, store: LocalStore, timeZone: TimeZone = .current, now: Date = .now) {
         self.repository = repository
         self.store = store
         self.timeZone = timeZone
+        // Read the phone before the first frame, so Home opens already in the right state
+        // instead of drawing "not played" and then animating into today's result.
+        refreshToday(now: now)
+        if hasEverythingSaved(now: now) {
+            status = .ready
+        }
     }
 
     /// Both calls read from the phone first, so after the first launch this is instant
     /// and works offline. Only a launch with nothing saved needs the network.
     func prepare(now: Date = .now) async {
-        status = .loading
+        // Already ready from what's saved: stay ready while checking, so the button doesn't
+        // flicker to "Loading…" and back on every launch.
+        if status != .ready {
+            status = .loading
+        }
         // Read first, so a game already saved shows even while (or if) loading fails.
         refreshToday(now: now)
         do throws(APIError) {
@@ -75,5 +85,14 @@ final class StartViewModel {
         } else {
             today = .inProgress(guesses: game.guesses.count)
         }
+    }
+
+    /// True when today's puzzle and the word list are both on the phone, so Home can
+    /// offer Play straight away without waiting for the network.
+    private func hasEverythingSaved(now: Date) -> Bool {
+        let day = DayKey.string(for: now, in: timeZone)
+        let puzzle = try? store.puzzle(on: day)
+        let words = try? store.words()
+        return puzzle != nil && words != nil
     }
 }

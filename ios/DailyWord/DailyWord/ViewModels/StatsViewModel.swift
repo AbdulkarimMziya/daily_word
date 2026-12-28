@@ -28,9 +28,11 @@ final class StatsViewModel {
     private let store: LocalStore
     private let timeZone: TimeZone
 
-    init(store: LocalStore, timeZone: TimeZone = .current) {
+    init(store: LocalStore, timeZone: TimeZone = .current, now: Date = .now) {
         self.store = store
         self.timeZone = timeZone
+        // Counted before the first frame, so Home's streak and bars don't animate in from zero.
+        refresh(now: now)
     }
 
     /// Recounts from the saved games. Called when the sheet opens, so it's always current.

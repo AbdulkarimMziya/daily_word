@@ -48,4 +48,35 @@ struct StartViewModelTests {
         await model.prepare(now: now)
         #expect(model.status == .ready)
     }
+
+    // MARK: The first frame
+
+    func freshModel() -> StartViewModel {
+        let vancouver = TimeZone(identifier: "America/Vancouver")!
+        return StartViewModel(repository: PuzzleRepository(api: api, store: store, timeZone: vancouver),
+                              store: store, timeZone: vancouver, now: now)
+    }
+
+    @Test func nothingSavedStartsLoading() {
+        #expect(freshModel().status == .loading)
+        #expect(freshModel().today == .notPlayed)
+    }
+
+    // Home's first frame must already show today's result: no "not played" frame to animate away from.
+    @Test func savedGameShowsFromTheFirstFrame() throws {
+        try store.save(GameRecord(date: "2026-12-16", guesses: ["crane", "sauce"], isFinished: true, isWon: true))
+        #expect(freshModel().today == .won(guesses: 2))
+    }
+
+    @Test func everythingSavedStartsReady() async {
+        await model.prepare(now: now)
+        #expect(freshModel().status == .ready)
+    }
+
+    @Test func preparingWhenAlreadyReadyStaysReady() async {
+        await model.prepare(now: now)
+        let again = freshModel()
+        await again.prepare(now: now)
+        #expect(again.status == .ready)
+    }
 }

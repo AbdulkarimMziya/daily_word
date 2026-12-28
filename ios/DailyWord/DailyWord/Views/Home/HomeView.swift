@@ -1,23 +1,25 @@
 import SwiftUI
 
-/// Home's wrapper: owns StartViewModel (loading + today's state) and StatsViewModel
-/// (streak and distribution), keeps both current, and opens the rules sheet.
+/// Home's wrapper: shows the StartViewModel RootView shares with the splash (loading +
+/// today's state), owns StatsViewModel (streak and distribution), keeps both current,
+/// and opens the rules sheet.
 struct HomeView: View {
     let onPlay: () -> Void
     let onShowArchive: () -> Void
     let onShowStats: () -> Void
 
-    @State private var model: StartViewModel
+    /// Owned by RootView, which also uses it to decide when the splash goes away.
+    let model: StartViewModel
     @State private var stats: StatsViewModel
     @State private var isRulesShown = false
     @Environment(\.scenePhase) private var scenePhase
 
-    init(repository: PuzzleRepository, store: LocalStore,
+    init(model: StartViewModel, store: LocalStore,
          onPlay: @escaping () -> Void, onShowArchive: @escaping () -> Void, onShowStats: @escaping () -> Void) {
+        self.model = model
         self.onPlay = onPlay
         self.onShowArchive = onShowArchive
         self.onShowStats = onShowStats
-        _model = State(initialValue: StartViewModel(repository: repository, store: store))
         _stats = State(initialValue: StatsViewModel(store: store))
     }
 
@@ -32,7 +34,6 @@ struct HomeView: View {
                 onShowStats: onShowStats
             )
         )
-        .task { await model.prepare() }
         // Coming back from a game, or opening the app on a new day: re-read today.
         .onAppear(perform: refresh)
         .onChange(of: scenePhase) { _, phase in
