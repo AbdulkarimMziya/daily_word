@@ -88,7 +88,7 @@ flowchart LR
 
 - The first launch needs internet. With nothing saved yet, there are no words to check guesses against.
 - Puzzles come from an unofficial upstream endpoint that could change without notice.
-- The API key ships inside the app, so it can be extracted. It deters casual use; it isn't real authentication.
+- The API is open to anyone. A per-IP rate limit is its only protection, which is fine for public, read-only data but wouldn't be for anything private.
 - There are no accounts and no sync. Stats live on one phone.
 - On Render's free tier, a cold start can still take close to a minute if the ping misses.
 - Dark mode only.
@@ -97,11 +97,11 @@ flowchart LR
 
 | Method | Path | Returns |
 |---|---|---|
-| `GET` | `/api/health/` | `{"status": "ok"}`. Public, no key needed |
+| `GET` | `/api/health/` | `{"status": "ok"}`, for uptime pings |
 | `GET` | `/api/puzzles/?date=YYYY-MM-DD` | `{"date", "puzzle_number", "solution", "updated_at"}` |
 | `GET` | `/api/words/` | `{"count", "words"}` |
 
-The other endpoints need an `X-API-Key` header. Error codes: `400` for a bad or too-early date, `403` for a wrong or missing key, `429` when rate-limited, and `502` when the upstream source fails.
+Every endpoint is a public, read-only GET, rate-limited to 60 requests a minute per IP. Error codes: `400` for a bad or too-early date, `429` when rate-limited, and `502` when the upstream source fails.
 
 ## Run it locally
 
@@ -110,7 +110,7 @@ The other endpoints need an `X-API-Key` header. Error codes: `400` for a bad or 
 cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env          # set SECRET_KEY and API_KEY
+cp .env.example .env          # set SECRET_KEY
 python manage.py migrate
 python manage.py runserver
 ```
