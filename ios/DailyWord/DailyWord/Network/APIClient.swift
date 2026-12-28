@@ -3,33 +3,29 @@ import Foundation
 /// Talks to the Daily Word backend and turns each reply into a Swift value or an APIError.
 nonisolated struct APIClient {
     let host: String
-    let apiKey: String
     let transport: any HTTPTransport
     /// A new puzzle starts at the player's midnight, not UTC's.
     let timeZone: TimeZone
 
     init(
         host: String,
-        apiKey: String,
         transport: any HTTPTransport = URLSession.shared,
         timeZone: TimeZone = .current
     ) {
         self.host = host
-        self.apiKey = apiKey
         self.transport = transport
         self.timeZone = timeZone
     }
 
-    /// The client the app uses, built from the values Secrets.xcconfig puts into Info.plist.
+    /// The client the app uses, pointed at the host AppConfig.xcconfig puts into Info.plist.
     static func live() -> APIClient {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let host = info["API_HOST"] as? String ?? ""
-        let key = info["API_KEY"] as? String ?? ""
-        
-        guard !host.isEmpty, !key.isEmpty else {
-            fatalError("API_HOST or API_KEY is empty. Copy Config/Secrets.example.xcconfig to DailyWord/Secrets.xcconfig and fill it in.")
+        let host = Bundle.main.infoDictionary?["API_HOST"] as? String ?? ""
+        // Empty means the build isn't using AppConfig.xcconfig. Stopping here is clearer
+        // than every request failing later with a confusing URL error.
+        guard !host.isEmpty else {
+            fatalError("API_HOST is empty. Check that both build configurations use DailyWord/AppConfig.xcconfig.")
         }
-        return APIClient(host: host, apiKey: key)
+        return APIClient(host: host)
     }
 
     /// The puzzle for the day `date` falls on in this client's time zone.
@@ -88,8 +84,7 @@ nonisolated struct APIClient {
         }
 
         var request = URLRequest(url: url)
-        request.setValue(apiKey, forHTTPHeaderField: "X-API-Key")
-        
+        // DRF answers with an HTML page when a client hints it wants one; say JSON outright.
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         let reply: (Data, URLResponse)
