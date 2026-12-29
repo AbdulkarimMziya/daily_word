@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The app's navigation: Home at the root, today's game and the archive pushed from it,
-/// past days pushed from the archive, and stats as a sheet. Owns no data, only routes.
+/// The app's navigation: the splash on top until loading finishes, Home at the root,
+/// today's game and the archive pushed from it, past days pushed from the archive, and
+/// stats as a sheet.
 struct RootView: View {
     let repository: PuzzleRepository
     let store: LocalStore
@@ -14,11 +15,32 @@ struct RootView: View {
 
     @State private var path: [Route] = []
     @State private var isStatsShown = false
+    /// Shared by the splash (to know when to leave) and Home (to show the result).
+    @State private var start: StartViewModel
+    @State private var isSplashShown = true
+
+    init(repository: PuzzleRepository, store: LocalStore) {
+        self.repository = repository
+        self.store = store
+        _start = State(initialValue: StartViewModel(repository: repository, store: store))
+    }
 
     var body: some View {
+        ZStack {
+            navigation
+            if isSplashShown {
+                SplashView(isWaiting: start.status == .loading)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+        }
+        .task { await hideSplashWhenReady() }
+    }
+
+    private var navigation: some View {
         NavigationStack(path: $path) {
             HomeView(
-                repository: repository,
+                model: start,
                 store: store,
                 onPlay: { path.append(.today) },
                 onShowArchive: { path.append(.archive) },
@@ -47,6 +69,15 @@ struct RootView: View {
                 .presentationBackground(Color.background)
                 .presentationDragIndicator(.visible)
         }
+    }
+
+    /// Hides the splash once loading has finished, ready or failed (Home shows the
+    /// error), but never sooner than 0.7 s, so a fast launch doesn't flicker.
+    private func hideSplashWhenReady() async {
+        async let minimum: Void? = try? Task.sleep(for: .milliseconds(700))
+        await start.prepare()
+        _ = await minimum
+        withAnimation(.easeOut(duration: 0.3)) { isSplashShown = false }
     }
 }
 
