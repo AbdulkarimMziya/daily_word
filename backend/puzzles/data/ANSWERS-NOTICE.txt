@@ -1,0 +1,18 @@
+answers.txt (Lexio's daily answer list) was generated from the English Speller
+Database (ESDB, formerly SCOWL): five-letter, lowercase, base-form words of
+size 40 or below (common words), American spelling, minus plurals, abbreviations,
+words marked vulgar, and a hand-picked list of offensive or sensitive words. Every
+answer is also an allowed guess in words.txt. Edit it by hand freely: removing a
+word only affects days that aren't scheduled yet.
+
+The ESDB copyright notice, which must stay with any copy of the list:
+
+Copyright 2000-2026 by Kevin Atkinson
+
+Permission to use, copy, modify, distribute, and sell any part of the English
+Speller Database (ESDB, previously known as SCOWLv2), or word lists
+created from it, is hereby granted without fee, provided that the above
+copyright notice appears in all copies and that both the above copyright
+notice and this notice appear in supporting documentation.  Kevin Atkinson
+makes no representations about the suitability of this database for any
+purpose.  It is provided "as is" without express or implied warranty.

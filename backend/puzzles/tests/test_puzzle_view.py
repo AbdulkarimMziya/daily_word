@@ -1,19 +1,14 @@
-from datetime import date, timedelta
-from unittest.mock import patch
+from datetime import timedelta
 
 import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from puzzles.models import DailyPuzzle
-from puzzles.services.nyt import FetchError
 
 pytestmark = pytest.mark.django_db
 
 URL = "/api/puzzles/"
-# The view imports fetch by name, so patch the name the view looks up.
-FETCH = "puzzles.views.fetch"
-NYT_DATA = {"solution": "crest", "puzzle_number": 1618, "source": "nyt"}
 
 
 def get(params):
@@ -25,6 +20,10 @@ def utc_today():
     return timezone.now().date()
 
 
+def schedule(day, solution="plant", number=7):
+    return DailyPuzzle.objects.create(date=day, puzzle_number=number, solution=solution)
+
+
 # ---------- 400: bad or out-of-range dates ----------
 
 @pytest.mark.parametrize(
@@ -32,96 +31,50 @@ def utc_today():
     [{}, {"date": ""}, {"date": "banana"}, {"date": "2026-13-40"}, {"date": "23-11-2026"}],
     ids=["missing", "empty", "not-a-date", "impossible", "wrong-order"],
 )
-@patch(FETCH)
-def test_bad_date_returns_400_without_calling_nyt(mock_fetch, params):
-    response = get(params)
+def test_bad_date_returns_400(params):
+    assert get(params).status_code == 400
+
+
+def test_date_before_launch_returns_400(launch_date):
+    response = get({"date": (launch_date - timedelta(days=1)).isoformat()})
 
     assert response.status_code == 400
-    assert "detail" in response.json()
-    mock_fetch.assert_not_called()
 
 
-@patch(FETCH)
-def test_date_before_wordle_began_returns_400(mock_fetch):
-    response = get({"date": "2021-06-18"})
+def test_date_after_tomorrow_utc_returns_400():
+    # Even if it's scheduled: nobody can read more than a day ahead.
+    day = utc_today() + timedelta(days=2)
+    schedule(day)
 
-    assert response.status_code == 400
-    mock_fetch.assert_not_called()
-
-
-@patch(FETCH)
-def test_date_after_tomorrow_utc_returns_400(mock_fetch):
-    # Anything later would hand out a puzzle nobody in the world is playing yet.
-    day_after_tomorrow = utc_today() + timedelta(days=2)
-
-    response = get({"date": day_after_tomorrow.isoformat()})
-
-    assert response.status_code == 400
-    mock_fetch.assert_not_called()
+    assert get({"date": day.isoformat()}).status_code == 400
 
 
-@patch(FETCH)
-def test_tomorrow_utc_is_allowed(mock_fetch):
-    # Players east of UTC (Sydney, Tokyo) are already on tomorrow's puzzle.
-    mock_fetch.return_value = NYT_DATA
+def test_tomorrow_utc_is_allowed():
+    # Places far ahead of UTC are already on tomorrow.
+    day = utc_today() + timedelta(days=1)
+    schedule(day)
 
-    response = get({"date": (utc_today() + timedelta(days=1)).isoformat()})
-
-    assert response.status_code == 200
+    assert get({"date": day.isoformat()}).status_code == 200
 
 
-# ---------- 200: from the database, or fetched and saved ----------
+# ---------- 200 and 404 ----------
 
-@patch(FETCH)
-def test_saved_puzzle_is_returned_without_calling_nyt(mock_fetch):
-    DailyPuzzle.objects.create(date=date(2026, 11, 23), puzzle_number=1618, solution="crest")
+def test_scheduled_puzzle_is_returned():
+    day = utc_today()
+    schedule(day, solution="crane", number=12)
 
-    response = get({"date": "2026-11-23"})
+    response = get({"date": day.isoformat()})
 
     assert response.status_code == 200
     body = response.json()
-    assert body["date"] == "2026-11-23"
-    assert body["puzzle_number"] == 1618
-    assert body["solution"] == "crest"
-    # Phones compare this to spot a corrected answer.
+    assert body["date"] == day.isoformat()
+    assert body["puzzle_number"] == 12
+    assert body["solution"] == "crane"
     assert "updated_at" in body
-    mock_fetch.assert_not_called()
 
 
-@patch(FETCH)
-def test_unsaved_puzzle_is_fetched_once_and_saved(mock_fetch):
-    mock_fetch.return_value = NYT_DATA
+def test_unscheduled_date_returns_404_and_saves_nothing():
+    response = get({"date": utc_today().isoformat()})
 
-    response = get({"date": "2026-11-23"})
-
-    assert response.status_code == 200
-    assert response.json()["solution"] == "crest"
-    mock_fetch.assert_called_once_with(date(2026, 11, 23))
-    puzzle = DailyPuzzle.objects.get(date=date(2026, 11, 23))
-    assert puzzle.solution == "crest"
-    assert puzzle.source == DailyPuzzle.Source.NYT
-
-
-@patch(FETCH)
-def test_second_request_reads_the_saved_row(mock_fetch):
-    mock_fetch.return_value = NYT_DATA
-
-    get({"date": "2026-11-23"})
-    get({"date": "2026-11-23"})
-
-    mock_fetch.assert_called_once()
-    assert DailyPuzzle.objects.count() == 1
-
-
-# ---------- 502: NYT failed ----------
-
-@patch(FETCH)
-def test_nyt_failure_returns_502_and_saves_nothing(mock_fetch):
-    mock_fetch.side_effect = FetchError("NYT request failed: 503")
-
-    response = get({"date": "2026-11-23"})
-
-    # 502, not 500: my server is fine; the one behind it failed.
-    assert response.status_code == 502
-    assert "detail" in response.json()
+    assert response.status_code == 404
     assert DailyPuzzle.objects.count() == 0

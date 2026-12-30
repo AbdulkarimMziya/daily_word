@@ -1,20 +1,22 @@
+from datetime import date
 from unittest.mock import patch
 
 import pytest
 from rest_framework.test import APIClient
 from rest_framework.throttling import AnonRateThrottle
 
+from puzzles.models import DailyPuzzle
+
 pytestmark = pytest.mark.django_db
 
 PUZZLE_URL = "/api/puzzles/?date=2026-11-23"
 HEALTH_URL = "/api/health/"
-NYT_DATA = {"solution": "crest", "puzzle_number": 1618, "source": "nyt"}
 
 
-@pytest.mark.parametrize("url", [HEALTH_URL, "/api/words/", PUZZLE_URL])
-@patch("puzzles.views.fetch", return_value=NYT_DATA)
-def test_every_endpoint_is_open_without_a_key(mock_fetch, url):
+@pytest.mark.parametrize("url", [HEALTH_URL, "/api/words/", "/api/words/version/", PUZZLE_URL])
+def test_every_endpoint_is_open_without_a_key(url):
     # A fresh clone of the app sends no key, so nothing may require one.
+    DailyPuzzle.objects.create(date=date(2026, 11, 23), puzzle_number=327, solution="crest")
     response = APIClient().get(url)
 
     assert response.status_code == 200

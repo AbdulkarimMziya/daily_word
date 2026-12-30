@@ -1,0 +1,36 @@
+# Keeps at least two years of Lexio's daily words saved in the production database.
+# Runs schedule_puzzles straight against Neon, so it doesn't need Render to be awake.
+# Safe to run any time: days already saved are never changed.
+#
+# Needs one repository secret: DATABASE_URL (the Neon connection string).
+# GitHub pauses scheduled workflows in public repos after 60 days without a commit;
+# if that happens, re-enable it from the Actions tab or run it by hand.
+name: Schedule puzzles
+
+on:
+  schedule:
+    # 09:17 UTC on the 1st of each month. Off the hour, when GitHub's queue is quieter.
+    - cron: "17 9 1 * *"
+  workflow_dispatch:
+
+jobs:
+  schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements.txt
+      - name: Schedule two years ahead
+        run: python manage.py schedule_puzzles --days-ahead 730
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Settings require these, but this job serves no requests, so throwaway values are fine.
+          SECRET_KEY: schedule-job-not-secret
+          DEBUG: "False"
+          ALLOWED_HOSTS: localhost
