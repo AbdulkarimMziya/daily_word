@@ -76,6 +76,7 @@ struct APIClientTests {
     @Test(arguments: [
         (400, APIError.badDate),
         (403, .forbidden),
+        (404, .noPuzzle),
         (429, .tooManyRequests),
         (500, .upstream),
         (502, .upstream),
