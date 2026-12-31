@@ -15,6 +15,10 @@ struct GameScreen: Equatable {
     var subtitle: String
     /// True for a past day opened from the archive.
     var isArchiveDay: Bool
+    /// True for a practice game, which isn't saved or counted.
+    var isPractice = false
+    /// Stats only make sense for today's game: archive days and practice don't change them.
+    var showsStats: Bool { !isArchiveDay && !isPractice }
     /// 6 rows of 5 cells.
     var board: [[BoardCell]]
     /// Best colour seen per lowercase letter, for the keyboard.
@@ -49,6 +53,8 @@ struct ResultSummary: Equatable {
     var winPercent: Int
     var distribution: [Int]     // index 0 = won in 1
     var highlightRow: Int?      // this game's row, when won
-    /// When the next daily word arrives; nil for archive days.
+    /// When the next daily word arrives; nil for archive days and practice.
     var nextPuzzle: Date?
+    /// Practice shows no stats and offers "Play again".
+    var isPractice = false
 }

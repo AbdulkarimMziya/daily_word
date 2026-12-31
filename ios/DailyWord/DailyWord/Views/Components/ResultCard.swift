@@ -8,6 +8,8 @@ struct ResultCard: View {
     /// Nil on archive days, which have no stats button in their header either.
     let onShowStats: (() -> Void)?
     let onDismiss: () -> Void
+    /// Starts another practice word. Only used in practice.
+    var onPlayAgain: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 18) {
@@ -23,28 +25,20 @@ struct ResultCard: View {
                     .font(.system(size: 20, weight: .bold))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(Color.textPrimary, Color.present)
-                Text("Streak \(summary.streak) \(summary.streak == 1 ? "day" : "days") · Win rate \(summary.winPercent)%")
+                Text(summary.isPractice
+                     ? "Practice · doesn't count toward stats"
+                     : "Streak \(summary.streak) \(summary.streak == 1 ? "day" : "days") · Win rate \(summary.winPercent)%")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color.textSecondary)
             }
 
-            DistributionBars(counts: summary.distribution, highlight: summary.highlightRow, compact: true)
-                .padding(14)
-                .background(Color.surfaceSunken, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-            HStack(spacing: 10) {
-                Button(action: onDone) {
-                    Text("Done").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.dwPrimary)
-
-                if let onShowStats {
-                    Button(action: onShowStats) {
-                        Label("See stats", systemImage: "chart.bar.fill")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.dwSecondary)
-                }
+            if summary.isPractice {
+                practiceButtons
+            } else {
+                DistributionBars(counts: summary.distribution, highlight: summary.highlightRow, compact: true)
+                    .padding(14)
+                    .background(Color.surfaceSunken, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                dailyButtons
             }
 
             if let next = summary.nextPuzzle {
@@ -75,5 +69,37 @@ struct ResultCard: View {
             .accessibilityLabel("Close")
         }
         .shadow(color: .black.opacity(0.6), radius: 30, y: 24)
+    }
+
+    private var dailyButtons: some View {
+        HStack(spacing: 10) {
+            Button(action: onDone) {
+                Text("Done").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.dwPrimary)
+
+            if let onShowStats {
+                Button(action: onShowStats) {
+                    Label("See stats", systemImage: "chart.bar.fill")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.dwSecondary)
+            }
+        }
+    }
+
+    private var practiceButtons: some View {
+        HStack(spacing: 10) {
+            Button(action: onPlayAgain) {
+                Label("Play again", systemImage: "arrow.clockwise")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.dwPrimary)
+
+            Button(action: onDone) {
+                Text("Done").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.dwSecondary)
+        }
     }
 }

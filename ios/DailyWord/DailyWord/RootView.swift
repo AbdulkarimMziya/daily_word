@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The app's navigation: the splash on top until loading finishes, Home at the root,
-/// today's game and the archive pushed from it, past days pushed from the archive, and
+/// today's game, practice and the archive pushed from it, past days pushed from the archive, and
 /// stats as a sheet.
 struct RootView: View {
     let repository: PuzzleRepository
@@ -9,6 +9,7 @@ struct RootView: View {
 
     enum Route: Hashable {
         case today
+        case practice
         case archive
         case day(Date)
     }
@@ -44,6 +45,7 @@ struct RootView: View {
                 store: store,
                 onPlay: { path.append(.today) },
                 onShowArchive: { path.append(.archive) },
+                onPractice: { path.append(.practice) },
                 onShowStats: { isStatsShown = true }
             )
             .toolbar(.hidden, for: .navigationBar)
@@ -52,6 +54,10 @@ struct RootView: View {
                 case .today:
                     GameView(repository: repository, store: store,
                              onShowStats: { isStatsShown = true },
+                             onDone: { path.removeAll() })
+                        .gameNavigationBar()
+                case .practice:
+                    GameView(repository: repository, store: store, isPractice: true,
                              onDone: { path.removeAll() })
                         .gameNavigationBar()
                 case .archive:

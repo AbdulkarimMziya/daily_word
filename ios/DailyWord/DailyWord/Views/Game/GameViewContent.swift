@@ -12,6 +12,7 @@ struct GameViewContent: View {
         var onDone: () -> Void = {}
         var onShowRules: () -> Void = {}
         var onDismissResult: () -> Void = {}
+        var onPlayAgain: () -> Void = {}
     }
 
     let screen: GameScreen
@@ -65,7 +66,7 @@ struct GameViewContent: View {
             Spacer()
             HStack(spacing: 8) {
                 IconButton(systemImage: "info.circle", label: "How to play", action: actions.onShowRules)
-                if !screen.isArchiveDay {
+                if screen.showsStats {
                     IconButton(systemImage: "chart.bar.fill", label: "Statistics", action: actions.onShowStats)
                 }
             }
@@ -105,7 +106,8 @@ struct GameViewContent: View {
                     .ignoresSafeArea()
                     .onTapGesture(perform: actions.onDismissResult)
                 ResultCard(summary: result, onDone: actions.onDone,
-                           onShowStats: screen.isArchiveDay ? nil : actions.onShowStats, onDismiss: actions.onDismissResult)
+                           onShowStats: screen.showsStats ? actions.onShowStats : nil, onDismiss: actions.onDismissResult,
+                           onPlayAgain: actions.onPlayAgain)
                     .padding(.horizontal, 24)
             }
             .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -118,6 +120,7 @@ struct GameViewContent: View {
 #Preview("In progress") { GameViewContent(screen: .previewPlaying, isResultShown: false) }
 #Preview("Solved") { GameViewContent(screen: .previewWon, isResultShown: true) }
 #Preview("Lost") { GameViewContent(screen: .previewLost, isResultShown: true) }
+#Preview("Practice") { GameViewContent(screen: .previewPractice, isResultShown: true) }
 #Preview("Loading") { GameViewContent(screen: .previewLoading, isResultShown: false) }
 #Preview("Failed") { GameViewContent(screen: .previewFailed, isResultShown: false) }
 #endif
