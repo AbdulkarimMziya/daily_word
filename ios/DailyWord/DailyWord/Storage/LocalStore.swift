@@ -37,6 +37,12 @@ final class LocalStore {
         try context.save()
     }
 
+    /// Deletes every saved puzzle but keeps the games. They download again when needed.
+    func deleteAllPuzzles() throws {
+        try context.delete(model: PuzzleRecord.self)
+        try context.save()
+    }
+
     private func puzzleRecord(on day: String) throws -> PuzzleRecord? {
         var descriptor = FetchDescriptor<PuzzleRecord>(predicate: #Predicate { $0.date == day })
         descriptor.fetchLimit = 1

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Talks to the Daily Word backend and turns each reply into a Swift value or an APIError.
+/// Talks to the Lexio backend and turns each reply into a Swift value or an APIError.
 nonisolated struct APIClient {
     let host: String
     let transport: any HTTPTransport
@@ -70,7 +70,7 @@ nonisolated struct APIClient {
         _ = try await get("/api/health/")
     }
 
-    /// Sends one GET with the key attached and turns the status code into data or an APIError.
+    /// Sends one GET and turns the status code into data or an APIError.
     private func get(_ path: String, query: [URLQueryItem] = []) async throws(APIError) -> Data {
         var components = URLComponents()
         components.scheme = "https"
@@ -103,6 +103,10 @@ nonisolated struct APIClient {
             throw .badDate
         case 403:
             throw .forbidden
+        case 404:
+            // The day is allowed but nothing is scheduled for it: the server's schedule
+            // ran out. Its own case, so the player isn't told the day doesn't exist.
+            throw .noPuzzle
         case 429:
             throw .tooManyRequests
         case 500...599:

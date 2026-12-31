@@ -82,16 +82,16 @@ extension StatsScreen {
 
 extension ArchiveSection {
     static let preview = [
-        ArchiveSection(id: "2026-12", title: "DECEMBER 2026", days: [
-            ArchiveDay(date: "2026-12-15", puzzleNumber: 2005, status: .won, guessCount: 3),
-            ArchiveDay(date: "2026-12-14", puzzleNumber: 2004, status: .won, guessCount: 5),
-            ArchiveDay(date: "2026-12-13", puzzleNumber: 2003, status: .lost, guessCount: 6),
-            ArchiveDay(date: "2026-12-12", puzzleNumber: 2002, status: .notPlayed),
-            ArchiveDay(date: "2026-12-11", puzzleNumber: 2001, status: .inProgress, guessCount: 2),
+        ArchiveSection(id: "2027-01", title: "JANUARY 2027", days: [
+            ArchiveDay(date: "2027-01-15", puzzleNumber: 18, status: .won, guessCount: 3),
+            ArchiveDay(date: "2027-01-14", puzzleNumber: 17, status: .won, guessCount: 5),
+            ArchiveDay(date: "2027-01-13", puzzleNumber: 16, status: .lost, guessCount: 6),
+            ArchiveDay(date: "2027-01-12", puzzleNumber: 15, status: .notPlayed),
+            ArchiveDay(date: "2027-01-11", puzzleNumber: 14, status: .inProgress, guessCount: 2),
         ]),
-        ArchiveSection(id: "2026-11", title: "NOVEMBER 2026", days: [
-            ArchiveDay(date: "2026-11-30", puzzleNumber: 1990, status: .won, guessCount: 4),
-            ArchiveDay(date: "2026-11-29", puzzleNumber: 1989, status: .notPlayed),
+        ArchiveSection(id: "2026-12", title: "DECEMBER 2026", days: [
+            ArchiveDay(date: "2026-12-31", puzzleNumber: 3, status: .won, guessCount: 4),
+            ArchiveDay(date: "2026-12-30", puzzleNumber: 2, status: .notPlayed),
         ]),
     ]
 }

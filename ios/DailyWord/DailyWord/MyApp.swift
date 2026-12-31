@@ -17,6 +17,8 @@ import SwiftUI
         self.container = container
         // One store for the whole app, shared by the repository and the screens.
         let store = LocalStore(container: container)
+        // Before the repository exists, so it can never hand out an old NYT puzzle.
+        PuzzleSource.clearOldPuzzles(in: store)
         self.store = store
         repository = PuzzleRepository(api: APIClient.live(), store: store)
     }

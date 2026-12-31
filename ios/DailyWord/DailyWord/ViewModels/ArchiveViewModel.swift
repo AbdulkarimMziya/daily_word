@@ -1,27 +1,32 @@
 import Foundation
 import Observation
 
-/// Feeds the archive screen: every day from Wordle's first puzzle to today, newest first,
+/// Feeds the archive screen: every day from Lexio #1 to today, newest first,
 /// each marked with how it went. Opening a day reuses GameViewModel.load(for:).
 @Observable
 final class ArchiveViewModel {
-    /// Wordle No. 0. The backend refuses anything earlier, so the list starts here.
-    static let firstDay = "2021-06-19"
+    /// Lexio #1. Must match LAUNCH_DATE on the backend: the server refuses earlier days,
+    /// and both sides count puzzle numbers from here.
+    static let launchDay = "2026-12-29"
 
     private(set) var days: [ArchiveDay] = []
 
     private let store: LocalStore
     private let timeZone: TimeZone
+    /// Where the list starts. Only tests pass anything but launchDay, so they can use fixed dates.
+    private let firstDay: String
 
-    init(store: LocalStore, timeZone: TimeZone = .current) {
+    init(store: LocalStore, timeZone: TimeZone = .current, firstDay: String = ArchiveViewModel.launchDay) {
         self.store = store
         self.timeZone = timeZone
+        self.firstDay = firstDay
     }
 
     /// Rebuilds the list. Called when the screen opens, so a game just played shows up.
     func refresh(now: Date = .now) {
         let today = DayKey.string(for: now, in: timeZone)
-        guard let first = DayKey.number(for: Self.firstDay), let last = DayKey.number(for: today) else {
+        // Before launch there's nothing to list. first...last would also crash if first came after last.
+        guard let first = DayKey.number(for: firstDay), let last = DayKey.number(for: today), first <= last else {
             days = []
             return
         }
@@ -32,12 +37,12 @@ final class ArchiveViewModel {
             gameByDay[game.date] = game
         }
 
-        // The puzzle number is how many days after the first puzzle this day is,
-        // which is how NYT numbers them, so no download is needed to show it.
+        // The puzzle number is days since launch + 1, the same sum the server does,
+        // so no download is needed to show it.
         days = (first...last).reversed().map { number in
             let key = DayKey.key(forNumber: number)
             let game = gameByDay[key]
-            return ArchiveDay(date: key, puzzleNumber: number - first, status: status(of: game), guessCount: game?.guesses.count ?? 0)
+            return ArchiveDay(date: key, puzzleNumber: number - first + 1, status: status(of: game), guessCount: game?.guesses.count ?? 0)
         }
     }
 
