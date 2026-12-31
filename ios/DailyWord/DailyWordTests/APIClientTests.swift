@@ -105,19 +105,32 @@ struct APIClientTests {
 
     // MARK: Words
 
-    @Test func decodesWordsIntoASet() async throws {
-        let fake = FakeTransport(body: #"{"count":3,"words":["aahed","crane","sauce"]}"#)
-        let words = try await client(fake).words()
-        #expect(words == ["aahed", "crane", "sauce"])
+    @Test func decodesBothLists() async throws {
+        let fake = FakeTransport(body: #"{"version":"abc123","count":3,"words":["aahed","crane","sauce"],"answers":["crane","sauce"]}"#)
+        let lists = try await client(fake).wordLists()
+        #expect(lists == WordLists(version: "abc123", words: ["aahed", "crane", "sauce"], answers: ["crane", "sauce"]))
         #expect(fake.lastRequest?.url?.absoluteString == "https://example.test/api/words/")
         #expect(fake.lastRequest?.value(forHTTPHeaderField: "X-API-Key") == nil)
     }
 
     @Test func countMismatchIsBadData() async {
-        let fake = FakeTransport(body: #"{"count":4,"words":["aahed","crane","sauce"]}"#)
+        let fake = FakeTransport(body: #"{"version":"abc123","count":4,"words":["aahed","crane","sauce"],"answers":["sauce"]}"#)
         await #expect(throws: APIError.badData) {
-            try await client(fake).words()
+            try await client(fake).wordLists()
         }
+    }
+
+    @Test func noAnswersIsBadData() async {
+        let fake = FakeTransport(body: #"{"version":"abc123","count":1,"words":["sauce"],"answers":[]}"#)
+        await #expect(throws: APIError.badData) {
+            try await client(fake).wordLists()
+        }
+    }
+
+    @Test func versionCallsTheSmallEndpoint() async throws {
+        let fake = FakeTransport(body: #"{"version":"abc123"}"#)
+        #expect(try await client(fake).wordsVersion() == "abc123")
+        #expect(fake.lastRequest?.url?.absoluteString == "https://example.test/api/words/version/")
     }
 
     // MARK: Health

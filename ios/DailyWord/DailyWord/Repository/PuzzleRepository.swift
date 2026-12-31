@@ -32,9 +32,38 @@ final class PuzzleRepository {
         if let saved = try? store.words() {
             return saved
         }
-        let words = try await api.words()
-        try? store.saveWords(words)
-        return words
+        return try await downloadWordLists().words
+    }
+
+    /// The words a puzzle can be, downloaded with the guesses and then read from the phone.
+    func answers() async throws(APIError) -> [String] {
+        if let saved = try? store.answers() {
+            return saved
+        }
+        return try await downloadWordLists().answers
+    }
+
+    /// The answers practice may use: all of them except the saved daily puzzles,
+    /// so a practice game never spoils today's or tomorrow's word.
+    func practiceAnswers() async throws(APIError) -> [String] {
+        let answers = try await answers()
+        let daily = (try? store.savedSolutions()) ?? []
+        return answers.filter { !daily.contains($0) }
+    }
+
+    /// Downloads the lists again only when the server's version differs from the saved one.
+    /// Called on launch; any failure just means the saved lists stay until next time.
+    func refreshWordListsIfChanged() async {
+        guard let latest = try? await api.wordsVersion() else { return }
+        guard (try? store.wordListVersion()) != latest else { return }
+        _ = try? await downloadWordLists()
+    }
+
+    private func downloadWordLists() async throws(APIError) -> WordLists {
+        let lists = try await api.wordLists()
+        // A failed save only costs a download next time, so the player still gets the lists.
+        try? store.saveWordLists(lists)
+        return lists
     }
 
     /// Saves tomorrow's puzzle ahead of time so the next day opens offline.

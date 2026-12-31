@@ -102,4 +102,23 @@ struct LocalStoreTests {
         #expect(try count(WordListRecord.self) == 1)
         #expect(try store.words() == ["plant"])
     }
+
+    @Test func wordListsComeBackWithAnswersAndVersion() throws {
+        try store.saveWordLists(WordLists(version: "abc", words: ["crane", "sauce"], answers: ["sauce"]))
+        #expect(try store.words() == ["crane", "sauce"])
+        #expect(try store.answers() == ["sauce"])
+        #expect(try store.wordListVersion() == "abc")
+        #expect(try count(WordListRecord.self) == 1)
+    }
+
+    @Test func noAnswersCountsAsNotSaved() throws {
+        try store.saveWords(["crane", "sauce"])
+        #expect(try store.answers() == nil)
+    }
+
+    @Test func savedSolutionsListsEveryDailyAnswer() throws {
+        try store.save(puzzle("2026-12-01", solution: "sauce"))
+        try store.save(puzzle("2026-12-02", solution: "crane"))
+        #expect(try store.savedSolutions() == ["sauce", "crane"])
+    }
 }

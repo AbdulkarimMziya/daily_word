@@ -31,6 +31,7 @@ import SwiftUI
                     // Wake first: on a cold start the server takes up to a minute, and the
                     // prefetch would otherwise sit through that alone.
                     await repository.wakeServer()
+                    await repository.refreshWordListsIfChanged()
                     await repository.prefetchTomorrow()
                 }
         }
