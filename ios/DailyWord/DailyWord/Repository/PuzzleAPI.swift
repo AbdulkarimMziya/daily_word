@@ -4,7 +4,8 @@ import Foundation
 /// tests pass a fake so they can count calls and fail on purpose.
 nonisolated protocol PuzzleAPI {
     func puzzle(on day: String) async throws(APIError) -> Puzzle
-    func words() async throws(APIError) -> Set<String>
+    func wordLists() async throws(APIError) -> WordLists
+    func wordsVersion() async throws(APIError) -> String
     func health() async throws(APIError)
 }
 

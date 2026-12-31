@@ -41,6 +41,7 @@ struct HomeViewContent: View {
         var onRetry: () -> Void = {}
         var onShowRules: () -> Void = {}
         var onShowArchive: () -> Void = {}
+        var onPractice: () -> Void = {}
         var onShowStats: () -> Void = {}
     }
 
@@ -165,6 +166,7 @@ struct HomeViewContent: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.dwSecondary)
+                practiceButton
             } else {
                 if case .failed(let reason) = screen.phase {
                     Text(reason)
@@ -174,13 +176,20 @@ struct HomeViewContent: View {
                         .padding(.bottom, 4)
                 }
                 primaryButton
-                Button(action: actions.onShowRules) {
-                    Label("How to play", systemImage: "info.circle")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.dwSecondary)
+                // How to play is still one tap away in the top bar.
+                practiceButton
             }
         }
+    }
+
+    /// Unlimited random words that don't count. Works offline once the lists are saved.
+    private var practiceButton: some View {
+        Button(action: actions.onPractice) {
+            Label("Practice", systemImage: "infinity")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.dwSecondary)
+        .disabled(screen.phase == .loading)
     }
 
     @ViewBuilder

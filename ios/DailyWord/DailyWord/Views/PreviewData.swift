@@ -42,6 +42,14 @@ extension GameScreen {
                               distribution: [1, 3, 9, 14, 7, 2], highlightRow: 3, nextPuzzle: .now.addingTimeInterval(6 * 3600 + 744))
     )
 
+    static let previewPractice = GameScreen(
+        phase: .finished, subtitle: "Practice · doesn't count toward stats", isArchiveDay: false, isPractice: true,
+        board: [audio, store, forts, frost, emptyRow, emptyRow],
+        keys: keys, message: nil,
+        result: ResultSummary(won: true, guessCount: 4, answer: "FROST", streak: 0, winPercent: 0,
+                              distribution: [], highlightRow: nil, nextPuzzle: nil, isPractice: true)
+    )
+
     static let previewLost = GameScreen(
         phase: .finished, subtitle: "Archive · #405 · Wed, Dec 9", isArchiveDay: true,
         board: Array(repeating: audio, count: 6),

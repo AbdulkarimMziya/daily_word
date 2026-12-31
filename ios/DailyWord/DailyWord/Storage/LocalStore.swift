@@ -37,6 +37,12 @@ final class LocalStore {
         try context.save()
     }
 
+    /// The answers of every saved daily puzzle. Practice skips these so it never
+    /// gives away today's or tomorrow's word.
+    func savedSolutions() throws -> Set<String> {
+        Set(try context.fetch(FetchDescriptor<PuzzleRecord>()).map(\.solution))
+    }
+
     /// Deletes every saved puzzle but keeps the games. They download again when needed.
     func deleteAllPuzzles() throws {
         try context.delete(model: PuzzleRecord.self)
@@ -98,6 +104,33 @@ final class LocalStore {
             existing.downloadedAt = .now
         } else {
             context.insert(WordListRecord(words: list))
+        }
+        try context.save()
+    }
+
+    /// The saved answers, or nil if there are none yet. A list saved by an older build
+    /// has none, which also counts as "download again".
+    func answers() throws -> [String]? {
+        guard let record = try wordListRecord(), !record.answers.isEmpty else { return nil }
+        return record.answers
+    }
+
+    /// The version of the saved lists, or nil before the first download.
+    func wordListVersion() throws -> String? {
+        try wordListRecord()?.version
+    }
+
+    /// Replaces both saved lists and their version, keeping a single row.
+    func saveWordLists(_ lists: WordLists) throws {
+        let words = lists.words.sorted()
+        let answers = lists.answers.sorted()
+        if let existing = try wordListRecord() {
+            existing.words = words
+            existing.answers = answers
+            existing.version = lists.version
+            existing.downloadedAt = .now
+        } else {
+            context.insert(WordListRecord(words: words, answers: answers, version: lists.version))
         }
         try context.save()
     }

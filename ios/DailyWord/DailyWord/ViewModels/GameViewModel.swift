@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Everything the game screen shows, and what each tap does.
-/// so every rule can be tested without a screen.
+/// Everything the game screen shows, and what each tap does, so every rule can be
+/// tested without a screen. Plays a day's puzzle, or a practice word that isn't saved.
 @Observable
 final class GameViewModel {
     enum Status: Equatable {
@@ -16,7 +16,12 @@ final class GameViewModel {
     static let maxGuesses = 6
 
     private(set) var status: Status = .loading
+    /// The day's puzzle. Nil in practice, which has no day.
     private(set) var puzzle: Puzzle?
+    /// The word being guessed: the puzzle's solution, or a random answer in practice.
+    private(set) var answer = ""
+    /// Practice games aren't saved, so they never touch stats, streaks or the archive.
+    private(set) var isPractice = false
     private(set) var rows: [GuessRow] = []
     private(set) var currentGuess = ""
     /// Short feedback under the board, like "Not in word list". Nil when there's nothing to say.
@@ -34,33 +39,57 @@ final class GameViewModel {
     // Not shown on screen, so changes to them shouldn't redraw anything.
     @ObservationIgnored private var engine: WordleEngine?
     @ObservationIgnored private var record: GameRecord?
+    /// Chooses the practice word. Random in the app; tests pass one that's predictable.
+    @ObservationIgnored private let pickAnswer: ([String]) -> String?
 
-    init(repository: PuzzleRepository, store: LocalStore, timeZone: TimeZone = .current) {
+    init(repository: PuzzleRepository, store: LocalStore, timeZone: TimeZone = .current,
+         pickAnswer: @escaping ([String]) -> String? = { $0.randomElement() }) {
         self.repository = repository
         self.store = store
         self.timeZone = timeZone
+        self.pickAnswer = pickAnswer
     }
 
     /// Loads the puzzle for the day `date` falls on and restores any game already
     /// started that day. Today by default; the archive (I6) passes older dates.
     func load(for date: Date = .now, now: Date = .now) async {
         todayKey = DayKey.string(for: now, in: timeZone)
-        status = .loading
-        rows = []
-        currentGuess = ""
-        message = nil
-        keyColours = [:]
+        isPractice = false
+        resetBoard()
 
         do throws(APIError) {
             let puzzle = try await repository.puzzle(for: date)
             let words = try await repository.words()
             self.puzzle = puzzle
+            answer = puzzle.solution
             engine = WordleEngine(words: words)
         } catch {
             status = .failed(error)
             return
         }
         restoreSavedGame()
+    }
+
+    /// Starts a practice game with a random answer. Also what "Play again" calls.
+    func loadPractice() async {
+        isPractice = true
+        puzzle = nil
+        record = nil
+        resetBoard()
+
+        do throws(APIError) {
+            let words = try await repository.words()
+            let choices = try await repository.practiceAnswers()
+            // Leave out the word just played, so "Play again" always gives a new one.
+            let fresh = choices.filter { $0 != answer }
+            guard let pick = pickAnswer(fresh.isEmpty ? choices : fresh) else { throw APIError.badData }
+            answer = pick
+            engine = WordleEngine(words: words)
+        } catch {
+            status = .failed(error)
+            return
+        }
+        status = .playing
     }
 
     /// Adds a letter, unless the row is full or the game is over.
@@ -79,7 +108,7 @@ final class GameViewModel {
     /// Plays the current guess. A guess that's too short or not a word only shows a
     /// message: it doesn't use up one of the six rows.
     func submit() {
-        guard status == .playing, let engine, let puzzle else { return }
+        guard status == .playing, let engine, !answer.isEmpty else { return }
 
         switch engine.check(currentGuess) {
         case .tooShort:
@@ -92,19 +121,27 @@ final class GameViewModel {
             break
         }
 
-        addRow(currentGuess.lowercased(), answer: puzzle.solution, engine: engine)
+        addRow(currentGuess.lowercased(), answer: answer, engine: engine)
         currentGuess = ""
 
         if rows.last?.tiles.allSatisfy({ $0 == .green }) == true {
             status = .won
         } else if rows.count == Self.maxGuesses {
             status = .lost
-            message = puzzle.solution.uppercased()
+            message = answer.uppercased()
         }
         save()
     }
 
     // MARK: Private
+
+    private func resetBoard() {
+        status = .loading
+        rows = []
+        currentGuess = ""
+        message = nil
+        keyColours = [:]
+    }
 
     private func addRow(_ word: String, answer: String, engine: WordleEngine) {
         let tiles = engine.score(word, answer: answer)
@@ -149,7 +186,8 @@ final class GameViewModel {
     /// Saved after every guess. A failed save doesn't stop the game: the board on screen
     /// is still right, and the next guess tries to save again.
     private func save() {
-        guard let puzzle else { return }
+        // Practice has no puzzle, so nothing is saved.
+        guard !isPractice, let puzzle else { return }
         let game = record ?? GameRecord(date: puzzle.date, countsTowardStreak: puzzle.date == todayKey)
         game.guesses = rows.map(\.word)
         game.isFinished = isFinished

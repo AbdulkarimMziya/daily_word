@@ -44,8 +44,8 @@ nonisolated struct APIClient {
         }
     }
 
-    /// Every allowed guess, as a Set because the engine only asks "is this a word?".
-    func words() async throws(APIError) -> Set<String> {
+    /// Both word lists: every allowed guess, and the answers practice mode picks from.
+    func wordLists() async throws(APIError) -> WordLists {
         let data = try await get("/api/words/")
         let response: WordsResponse
         do {
@@ -54,9 +54,21 @@ nonisolated struct APIClient {
             throw .badData
         }
         // The server sends count so a short or broken list is caught here,
-        // before the engine starts rejecting real words.
-        guard response.words.count == response.count else { throw .badData }
-        return Set(response.words)
+        // before the engine starts rejecting real words. No answers means
+        // practice would have nothing to pick, so that's broken too.
+        guard response.words.count == response.count, !response.answers.isEmpty else { throw .badData }
+        return WordLists(version: response.version, words: Set(response.words), answers: response.answers)
+    }
+
+    /// Just the lists' version: a few bytes, so the app can check for new lists
+    /// on every launch without downloading thousands of words.
+    func wordsVersion() async throws(APIError) -> String {
+        let data = try await get("/api/words/version/")
+        do {
+            return try Self.makeDecoder().decode(WordsVersionResponse.self, from: data).version
+        } catch {
+            throw .badData
+        }
     }
 
     /// "YYYY-MM-DD" for the day `date` falls on in this client's time zone.

@@ -6,6 +6,7 @@ import SwiftUI
 struct HomeView: View {
     let onPlay: () -> Void
     let onShowArchive: () -> Void
+    let onPractice: () -> Void
     let onShowStats: () -> Void
 
     /// Owned by RootView, which also uses it to decide when the splash goes away.
@@ -15,10 +16,12 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     init(model: StartViewModel, store: LocalStore,
-         onPlay: @escaping () -> Void, onShowArchive: @escaping () -> Void, onShowStats: @escaping () -> Void) {
+         onPlay: @escaping () -> Void, onShowArchive: @escaping () -> Void,
+         onPractice: @escaping () -> Void, onShowStats: @escaping () -> Void) {
         self.model = model
         self.onPlay = onPlay
         self.onShowArchive = onShowArchive
+        self.onPractice = onPractice
         self.onShowStats = onShowStats
         _stats = State(initialValue: StatsViewModel(store: store))
     }
@@ -31,6 +34,7 @@ struct HomeView: View {
                 onRetry: { Task { await model.prepare() } },
                 onShowRules: { isRulesShown = true },
                 onShowArchive: onShowArchive,
+                onPractice: onPractice,
                 onShowStats: onShowStats
             )
         )

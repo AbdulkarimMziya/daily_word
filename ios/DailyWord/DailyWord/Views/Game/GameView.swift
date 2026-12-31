@@ -5,6 +5,8 @@ import SwiftUI
 struct GameView: View {
     /// A past day from the archive, or nil for today.
     let date: Date?
+    /// A random practice word instead of a day's puzzle. `date` is ignored.
+    let isPractice: Bool
     let onShowStats: () -> Void
     /// Leaves the game: back to Home for today, back to the list for an archive day.
     let onDone: () -> Void
@@ -14,9 +16,10 @@ struct GameView: View {
     @State private var isResultShown = false
     @State private var isRulesShown = false
 
-    init(repository: PuzzleRepository, store: LocalStore, date: Date? = nil,
+    init(repository: PuzzleRepository, store: LocalStore, date: Date? = nil, isPractice: Bool = false,
          onShowStats: @escaping () -> Void = {}, onDone: @escaping () -> Void = {}) {
         self.date = date
+        self.isPractice = isPractice
         self.onShowStats = onShowStats
         self.onDone = onDone
         _model = State(initialValue: GameViewModel(repository: repository, store: store))
@@ -35,7 +38,8 @@ struct GameView: View {
                 onShowStats: onShowStats,
                 onDone: onDone,
                 onShowRules: { isRulesShown = true },
-                onDismissResult: { isResultShown = false }
+                onDismissResult: { isResultShown = false },
+                onPlayAgain: playAgain
             )
         )
         .task { await load() }
@@ -54,7 +58,16 @@ struct GameView: View {
     }
 
     private func load() async {
-        await model.load(for: date ?? .now)
+        if isPractice {
+            await model.loadPractice()
+        } else {
+            await model.load(for: date ?? .now)
+        }
+    }
+
+    private func playAgain() {
+        isResultShown = false
+        Task { await model.loadPractice() }
     }
 
     // MARK: View model → plain values
@@ -63,7 +76,8 @@ struct GameView: View {
         GameScreen(
             phase: phase,
             subtitle: subtitle,
-            isArchiveDay: date != nil,
+            isArchiveDay: date != nil && !isPractice,
+            isPractice: isPractice,
             board: board,
             keys: model.keyColours,
             message: model.message,
@@ -81,6 +95,7 @@ struct GameView: View {
     }
 
     private var subtitle: String {
+        if isPractice { return "Practice · doesn't count toward stats" }
         guard let puzzle = model.puzzle else { return " " }
         let day = DayKey.date(for: puzzle.date, in: .current)?
             .formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? puzzle.date
@@ -107,17 +122,18 @@ struct GameView: View {
     }
 
     private var result: ResultSummary? {
-        guard model.isFinished, let puzzle = model.puzzle else { return nil }
+        guard model.isFinished else { return nil }
         let won = model.status == .won
         return ResultSummary(
             won: won,
             guessCount: model.rows.count,
-            answer: puzzle.solution.uppercased(),
+            answer: model.answer.uppercased(),
             streak: stats.stats.currentStreak,
             winPercent: stats.stats.winPercent,
             distribution: stats.stats.distribution,
             highlightRow: won ? model.rows.count - 1 : nil,
-            nextPuzzle: date == nil ? Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: .now)) : nil
+            nextPuzzle: date == nil && !isPractice ? Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: .now)) : nil,
+            isPractice: isPractice
         )
     }
 }
