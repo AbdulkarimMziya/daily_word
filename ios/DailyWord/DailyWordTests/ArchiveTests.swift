@@ -11,7 +11,8 @@ struct ArchiveTests {
     init() throws {
         let store = LocalStore(container: try LocalStore.makeContainer(inMemory: true))
         self.store = store
-        archive = ArchiveViewModel(store: store, timeZone: TimeZone(identifier: "America/Vancouver")!)
+        // Starts on 20 Nov so the December dates below have a month before them.
+        archive = ArchiveViewModel(store: store, timeZone: TimeZone(identifier: "America/Vancouver")!, firstDay: "2026-11-20")
     }
 
     func vancouverDate(_ day: Int, hour: Int, minute: Int = 0) -> Date {
@@ -22,16 +23,30 @@ struct ArchiveTests {
 
     // MARK: The list
 
-    @Test func runsFromTodayBackToPuzzleZero() {
+    @Test func runsFromTodayBackToTheFirstDay() {
         archive.refresh(now: vancouverDate(16, hour: 12))
         #expect(archive.days.first?.date == "2026-12-16")
-        #expect(archive.days.last == ArchiveDay(date: "2021-06-19", puzzleNumber: 0, status: .notPlayed))
+        #expect(archive.days.last == ArchiveDay(date: "2026-11-20", puzzleNumber: 1, status: .notPlayed))
     }
 
-    @Test func puzzleNumbersMatchNYT() {
+    // Same sum as the server: days since the first day + 1.
+    @Test func puzzleNumbersCountFromOne() {
         archive.refresh(now: vancouverDate(16, hour: 12))
-        // The live API returned puzzle 1991 for 1 Dec 2026.
-        #expect(archive.days.first { $0.date == "2026-12-01" }?.puzzleNumber == 1991)
+        #expect(archive.days.first { $0.date == "2026-12-01" }?.puzzleNumber == 12)
+        #expect(archive.days.first?.puzzleNumber == 27)
+    }
+
+    @Test func theRealArchiveStartsOnLaunchDay() {
+        let real = ArchiveViewModel(store: store, timeZone: vancouver)
+        real.refresh(now: vancouverDate(31, hour: 12))
+        #expect(real.days.map(\.date) == ["2026-12-31", "2026-12-30", "2026-12-29"])
+        #expect(real.days.last?.puzzleNumber == 1)
+    }
+
+    @Test func beforeLaunchTheListIsEmpty() {
+        let real = ArchiveViewModel(store: store, timeZone: vancouver)
+        real.refresh(now: vancouverDate(28, hour: 12))
+        #expect(real.days.isEmpty)
     }
 
     // 11:30 pm on the 16th in Vancouver is already the 17th in UTC. The list must not show the 17th.
@@ -95,7 +110,8 @@ extension ArchiveTests {
         #expect(sections.first?.title == "DECEMBER 2026")
         #expect(sections.first?.days.count == 16)
         #expect(sections.dropFirst().first?.title == "NOVEMBER 2026")
-        #expect(sections.last?.title == "JUNE 2021")
+        #expect(sections.last?.title == "NOVEMBER 2026")
+        #expect(sections.count == 2)
     }
 
     @Test func filtersPickTheRightDays() throws {
