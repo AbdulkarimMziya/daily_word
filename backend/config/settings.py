@@ -10,7 +10,9 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+from datetime import date
 from pathlib import Path
+
 import environ
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -33,6 +35,10 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 # Render's proxy handles https and passes the request on over plain http; this header tells
 # Django the original request was secure. Harmless locally, where the header is never sent.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Lexio #1. The archive starts here, and puzzle numbers count from it. Fixed once set:
+# moving it renumbers every puzzle. Overridable only so a test server can use its own.
+LAUNCH_DATE = date.fromisoformat(env("LAUNCH_DATE", default="2026-12-29"))
 
 
 # Application definition

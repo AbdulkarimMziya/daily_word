@@ -7,7 +7,7 @@ class PuzzleSerializer(serializers.ModelSerializer):
     """Output only: turns a saved puzzle into the JSON the app reads.
 
     Nothing comes in through it (the app only sends a date), so it validates
-    nothing. The solution is checked in the NYT client, where it enters.
+    nothing. Solutions come from answers.txt, which the tests check.
     """
 
     class Meta:

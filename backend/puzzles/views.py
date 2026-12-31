@@ -1,19 +1,16 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
+from django.conf import settings
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .errors import FetchError
 from .models import DailyPuzzle
 from .serializers import PuzzleSerializer
-from .services.nyt import fetch
-from .services.words import load_words
-
-# Wordle No. 0 was published on this date; NYT has nothing earlier.
-FIRST_PUZZLE_DATE = date(2021, 6, 19)
+from .services.answers import load_answers
+from .services.words import lists_version, load_words
 
 
 class HealthView(APIView):
@@ -26,8 +23,9 @@ class HealthView(APIView):
 class PuzzleView(APIView):
     """GET /api/puzzles/?date=YYYY-MM-DD: the puzzle for one date.
 
-    400 for a missing, malformed or out-of-range date, 200 from the database or
-    after fetching and saving it, 502 when NYT fails (nothing is saved).
+    400 for a missing, malformed or out-of-range date, 404 when no word is
+    scheduled for it, otherwise 200. Only reads the database: schedule_puzzles
+    saves the words ahead of time, so a request never waits on anything else.
     """
 
     def get(self, request):
@@ -45,36 +43,45 @@ class PuzzleView(APIView):
         # Worked out per request, not at import: "tomorrow" changes every day.
         # The server runs in UTC, and the furthest-ahead time zones are already on tomorrow.
         latest_puzzle_date = timezone.now().date() + timedelta(days=1)
-        if not FIRST_PUZZLE_DATE <= day <= latest_puzzle_date:
+        # Read per request, so tests (and a pre-launch test server) can move launch day.
+        launch = settings.LAUNCH_DATE
+        if not launch <= day <= latest_puzzle_date:
             return Response(
-                {"detail": f"date must be between {FIRST_PUZZLE_DATE} and {latest_puzzle_date}"},
+                {"detail": f"date must be between {launch} and {latest_puzzle_date}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Fetch-on-demand: a saved date is answered from the database, so NYT is asked once per date.
         puzzle = DailyPuzzle.objects.filter(date=day).first()
         if puzzle is None:
-            try:
-                data = fetch(day)
-            except FetchError:
-                return Response(
-                    {"detail": "The puzzle is unavailable right now. Try again soon."},
-                    status=status.HTTP_502_BAD_GATEWAY,
-                )
-            # A request racing for the same new date may have saved it first; this reads that row instead.
-            puzzle, _ = DailyPuzzle.objects.get_or_create(date=day, defaults=data)
-
+            return Response(
+                {"detail": "No puzzle is scheduled for this date."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         return Response(PuzzleSerializer(puzzle).data)
 
 
 class WordsView(APIView):
-    """GET /api/words/: every word a player may guess.
+    """GET /api/words/: every word a player may guess, and the daily answers.
 
     The app downloads this once and keeps it, so guesses are checked on the phone
-    instantly and offline.
+    instantly and offline, and practice words are picked there too. Knowing the
+    answers doesn't reveal which day gets which word.
     """
 
     def get(self, request):
         words = load_words()
-        # count lets the app check the whole list arrived before trusting it.
-        return Response({"count": len(words), "words": words})
+        return Response({
+            # version lets the app tell, cheaply, when it needs to download again.
+            "version": lists_version(),
+            # count lets the app check the whole list arrived before trusting it.
+            "count": len(words),
+            "words": words,
+            "answers": load_answers(),
+        })
+
+
+class WordsVersionView(APIView):
+    """GET /api/words/version/: just the version, so a daily check costs a few bytes."""
+
+    def get(self, request):
+        return Response({"version": lists_version()})
